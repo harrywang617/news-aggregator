@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全球新闻聚合 - Global News Hub</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+SC:wght@400;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', 'Noto Sans SC', monospace;
+            background: #0a0a0a;
+            min-height: 100vh;
+            color: #e0e0e0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 0;
+            color: #fff;
+            border-bottom: 1px solid #333;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+            color: #fff;
+        }
+
+        header p {
+            font-size: 1.2em;
+            opacity: 0.6;
+            color: #aaa;
+        }
+
+        .last-update {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .filters {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 1px solid #555;
+            border-radius: 20px;
+            background: transparent;
+            color: #aaa;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+            font-family: 'JetBrains Mono', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            background: #fff;
+            color: #0a0a0a;
+            border-color: #fff;
+        }
+
+        .news-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .news-card {
+            background: #111;
+            border: 1px solid #333;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .news-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(255, 255, 255, 0.1);
+            border-color: #555;
+        }
+
+        .news-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            background: #1a1a1a;
+            border-bottom: 1px solid #333;
+        }
+
+        .news-content {
+            padding: 20px;
+        }
+
+        .news-category {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: 1px solid;
+        }
+
+        .category-tech { background: rgba(100, 200, 255, 0.1); color: #64c8ff; border-color: #64c8ff; }
+        .category-world { background: rgba(100, 255, 150, 0.1); color: #64ff96; border-color: #64ff96; }
+        .category-business { background: rgba(255, 200, 100, 0.1); color: #ffc864; border-color: #ffc864; }
+        .category-sports { background: rgba(255, 150, 100, 0.1); color: #ff9664; border-color: #ff9664; }
+        .category-entertainment { background: rgba(255, 100, 200, 0.1); color: #ff64c8; border-color: #ff64c8; }
+        .category-science { background: rgba(200, 100, 255, 0.1); color: #c864ff; border-color: #c864ff; }
+
+        .news-title {
+            font-size: 1.1em;
+            font-weight: 700;
+            margin-bottom: 10px;
+            line-height: 1.4;
+            color: #f0f0f0;
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+
+        .news-summary {
+            font-size: 0.9em;
+            color: #999;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .news-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8em;
+            color: #666;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .news-source {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .source-icon {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #fff;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #aaa;
+            font-size: 1.2em;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .error {
+            text-align: center;
+            padding: 40px;
+            color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.1);
+            border: 1px solid #ff6b6b;
+            border-radius: 12px;
+            margin: 20px 0;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .refresh-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #fff;
+            color: #0a0a0a;
+            border: none;
+            cursor: pointer;
+            font-size: 20px;
+            transition: all 0.3s;
+            z-index: 1000;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .refresh-btn:hover {
+            transform: rotate(90deg);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 2em;
+            }
+            
+            .news-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: #111;
+            border: 1px solid #444;
+            border-radius: 16px;
+            max-width: 800px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 30px;
+            color: #e0e0e0;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+        }
+
+        .modal-close {
+            font-size: 30px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            color: #fff;
+        }
+
+        .modal-body {
+            line-height: 1.8;
+            color: #ccc;
+        }
+
+        .modal-body a {
+            color: #fff;
+            text-decoration: none;
+            border: 1px solid #555;
+            padding: 8px 16px;
+            display: inline-block;
+            margin-top: 10px;
+            transition: all 0.3s;
+            border-radius: 8px;
+        }
+
+        .modal-body a:hover {
+            background: #fff;
+            color: #0a0a0a;
+            border-color: #fff;
+        }
+
+        .ticker {
+            background: #111;
+            color: #aaa;
+            padding: 10px 0;
+            overflow: hidden;
+            white-space: nowrap;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #333;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .ticker-content {
+            display: inline-block;
+            animation: ticker 240s linear infinite;
+        }
+
+        @keyframes ticker {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+
+        .debug-info {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid #444;
+            color: #888;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="ticker">
+        <div class="ticker-content" id="ticker-text">
+            🌍 正在加载全球最新资讯...
+        </div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>&lt;GLOBAL_NEWS_HUB /&gt;</h1>
+            <p>[SYSTEM] 全球新闻聚合 // 实时掌握世界动态</p>
+        </header>
+
+        <div class="last-update" id="last-update">
+            最后更新: 加载中...
+        </div>
+
+        <div class="filters">
+            <button class="filter-btn active" data-category="important">首页</button>
+            <button class="filter-btn" data-category="world">国际</button>
+            <button class="filter-btn" data-category="cn-news">国内</button>
+            <button class="filter-btn" data-category="tech">科技</button>
+            <button class="filter-btn" data-category="business">财经</button>
+            <button class="filter-btn" data-category="science">科学</button>
+            <button class="filter-btn" data-category="sports">体育</button>
+            <button class="filter-btn" data-category="entertainment">娱乐</button>
+        </div>
+
+        <div id="debug-info"></div>
+
+        <div id="news-container" class="news-grid">
+            <div class="loading">正在加载新闻...</div>
+        </div>
+    </div>
+
+    <button class="refresh-btn" onclick="loadNews()">🔄</button>
+
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">新闻详情</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 新闻数据源配置
+        const NEWS_SOURCES = {
+            apiKey: 'b59eca6f348a4efabcdbc14d9bf13210',
+            baseUrl: 'https://newsapi.org/v2'
+        };
+
+        let currentCategory = 'important';
+        let newsData = [];
+
+        // 国内新闻数据 - 30条（聚焦科技、政策、经济、国际局势）
+        const CN_NEWS = [
+            {
+                id: 'cn-1',
+                title: '中国空间站完成第12次载人飞行任务',
+                summary: '神舟十九号载人飞船成功发射，三名航天员将在空间站驻留6个月，开展多项科学实验。',
+                category: 'science',
+                source: '新华社',
+                time: '30分钟前',
+                image: 'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=400&h=200&fit=crop',
+                content: '神舟十九号载人飞船成功发射，三名航天员将在空间站驻留6个月，开展空间科学实验、技术试验等任务。这是中国空间站应用与发展阶段的第4次载人飞行任务。',
+                url: 'http://www.news.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-2',
+                title: '全国高铁里程突破5万公里，居世界第一',
+                summary: '随着新线路的开通，中国高铁运营里程再创新高，覆盖范围进一步扩大。',
+                category: 'tech',
+                source: '人民日报',
+                time: '1小时前',
+                image: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=400&h=200&fit=crop',
+                content: '中国高铁运营里程突破5万公里，覆盖范围进一步扩大，"八纵八横"高铁网加密成型，为经济社会发展提供有力支撑。',
+                url: 'http://paper.people.com.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-3',
+                title: '2026年一季度GDP同比增长5.2%，经济稳中向好',
+                summary: '国家统计局发布数据显示，一季度国民经济开局良好，主要指标保持在合理区间。',
+                category: 'business',
+                source: '经济日报',
+                time: '2小时前',
+                image: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=400&h=200&fit=crop',
+                content: '国家统计局数据显示，2026年一季度国内生产总值同比增长5.2%，国民经济开局良好，主要指标保持在合理区间，高质量发展扎实推进。',
+                url: 'http://www.ce.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-4',
+                title: '国产大飞机C919新增订单200架，总订单突破1500架',
+                summary: '在珠海航展上，多家航空公司与中国商飞签署采购协议，C919商业化进程加速。',
+                category: 'tech',
+                source: '中国航空报',
+                time: '3小时前',
+                image: 'https://images.unsplash.com/photo-1559067515-bf7d799b6d42?w=400&h=200&fit=crop',
+                content: '国产大飞机C919在珠海航展上获得新增订单200架，累计总订单突破1500架，标志着中国民用航空工业取得重大突破。',
+                url: 'http://www.carnoc.com/',
+                region: '国内'
+            },
+            {
+                id: 'cn-5',
+                title: '全国碳排放权交易市场启动两周年，累计成交额突破200亿元',
+                summary: '全国碳市场运行平稳，已成为全球覆盖温室气体排放量最大的碳市场。',
+                category: 'business',
+                source: '证券时报',
+                time: '4小时前',
+                image: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?w=400&h=200&fit=crop',
+                content: '全国碳排放权交易市场启动两周年，累计成交额突破200亿元，已成为全球覆盖温室气体排放量最大的碳市场，为"双碳"目标实现提供有力支撑。',
+                url: 'http://www.stcn.com/',
+                region: '国内'
+            },
+            {
+                id: 'cn-6',
+                title: '嫦娥七号探测器成功发射，将前往月球南极寻找水冰',
+                summary: '长征五号遥八运载火箭成功将嫦娥七号探测器送入地月转移轨道，开启月球南极探测之旅。',
+                category: 'science',
+                source: '中国航天报',
+                time: '5小时前',
+                image: 'https://images.unsplash.com/photo-1446776877081-d282a0f896e2?w=400&h=200&fit=crop',
+                content: '嫦娥七号探测器成功发射，将前往月球南极开展资源勘查和环境探测，重点寻找水冰资源，为未来的月球科研站建设奠定基础。',
+                url: 'http://www.spacechina.com/',
+                region: '国内'
+            },
+            {
+                id: 'cn-7',
+                title: '国产首艘大型邮轮"爱达·魔都号"正式交付运营',
+                summary: '中国船舶集团承建的首艘国产大型邮轮正式交付，标志着中国船舶工业实现重大突破。',
+                category: 'tech',
+                source: '中国船舶报',
+                time: '6小时前',
+                image: 'https://images.unsplash.com/photo-1517976487492-5750f3195933?w=400&h=200&fit=crop',
+                content: '国产首艘大型邮轮"爱达·魔都号"正式交付运营，标志着中国成为世界上第五个能够建造大型邮轮的国家，船舶工业实现重大突破。',
+                url: 'http://www.cssc.net.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-8',
+                title: '全国新能源汽车保有量突破3000万辆',
+                summary: '新能源汽车市场持续高速增长，充电基础设施建设加速推进。',
+                category: 'business',
+                source: '中国汽车报',
+                time: '7小时前',
+                image: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&h=200&fit=crop',
+                content: '全国新能源汽车保有量突破3000万辆，市场渗透率达到35%，充电基础设施建设加速推进，绿色出行成为新趋势。',
+                url: 'http://www.cnautonews.com/',
+                region: '国内'
+            },
+            {
+                id: 'cn-9',
+                title: '中国科学家成功实现量子计算机"九章三号"算力突破',
+                summary: '中国科学技术大学团队成功研制"九章三号"量子计算原型机，算力实现重大突破。',
+                category: 'science',
+                source: '科技日报',
+                time: '8小时前',
+                image: 'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?w=400&h=200&fit=crop',
+                content: '中国科学技术大学潘建伟团队成功研制"九章三号"量子计算原型机，在特定任务上的算力比超级计算机快一亿亿倍，实现量子计算新突破。',
+                url: 'http://www.stdaily.com/',
+                region: '国内'
+            },
+            {
+                id: 'cn-10',
+                title: '中国芯片产业取得重大突破，7nm工艺实现量产',
+                summary: '国内半导体制造企业宣布7nm制程工艺实现量产，打破国外技术垄断。',
+                category: 'tech',
+                source: '电子时报',
+                time: '9小时前',
+                image: 'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?w=400&h=200&fit=crop',
+                content: '国内半导体制造企业宣布7nm制程工艺实现量产，标志着中国芯片制造能力达到国际先进水平，打破国外技术垄断。',
+                url: 'http://www.digitimes.com/',
+                region: '国内'
+            },
+            {
+                id: 'cn-11',
+                title: '中国-中亚峰会达成多项合作协议',
+                summary: '峰会期间签署超过100份合作协议，涵盖能源、交通、农业等多个领域。',
+                category: 'world',
+                source: '外交部网站',
+                time: '10小时前',
+                image: 'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?w=400&h=200&fit=crop',
+                content: '中国-中亚峰会达成多项合作协议，签署超过100份合作文件，涵盖能源、交通、农业、数字经济等多个领域，深化区域合作。',
+                url: 'https://www.fmprc.gov.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-12',
+                title: '中国人工智能产业规模突破5000亿元',
+                summary: 'AI技术在医疗、教育、制造等领域广泛应用，产业规模持续扩大。',
+                category: 'tech',
+                source: '工信部',
+                time: '11小时前',
+                image: 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=400&h=200&fit=crop',
+                content: '中国人工智能产业规模突破5000亿元，AI技术在医疗诊断、教育培训、智能制造等领域广泛应用，产业生态日趋完善。',
+                url: 'https://www.miit.gov.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-13',
+                title: '全国粮食产量再创新高，连续7年稳定在1.3万亿斤以上',
+                summary: '粮食安全保障能力持续增强，主要农产品供应充足。',
+                category: 'business',
+                source: '农业农村部',
+                time: '12小时前',
+                image: 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=400&h=200&fit=crop',
+                content: '全国粮食产量再创新高，连续7年稳定在1.3万亿斤以上，粮食安全保障能力持续增强，主要农产品供应充足。',
+                url: 'http://www.moa.gov.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-14',
+                title: '中国北斗导航系统全球用户突破15亿',
+                summary: '北斗系统在交通、农业、救灾等领域发挥重要作用，国际化进程加速。',
+                category: 'tech',
+                source: '中国卫星导航系统管理办公室',
+                time: '13小时前',
+                image: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=400&h=200&fit=crop',
+                content: '中国北斗导航系统全球用户突破15亿，在交通运输、精准农业、防灾减灾等领域发挥重要作用，国际化进程加速推进。',
+                url: 'http://www.beidou.gov.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-15',
+                title: '中国跨境电商进出口额突破2万亿元',
+                summary: '跨境电商成为外贸新增长点，综试区建设成效显著。',
+                category: 'business',
+                source: '海关总署',
+                time: '14小时前',
+                image: 'https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?w=400&h=200&fit=crop',
+                content: '中国跨境电商进出口额突破2万亿元，成为外贸新增长点，跨境电商综合试验区建设成效显著，新业态新模式蓬勃发展。',
+                url: 'http://www.customs.gov.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-16',
+                title: '中国成功研制世界首台量子通信卫星地面站',
+                summary: '该设备可实现与量子卫星的高速密钥分发，保障信息安全。',
+                category: 'science',
+                source: '中国科学技术大学',
+                time: '15小时前',
+                image: 'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?w=400&h=200&fit=crop',
+                content: '中国成功研制世界首台量子通信卫星地面站，可实现与量子卫星的高速密钥分发，为构建量子通信网络奠定基础。',
+                url: 'https://www.ustc.edu.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-17',
+                title: '中国建成全球最大5G网络，基站总数超过400万',
+                summary: '5G网络覆盖所有地级市，应用场景不断丰富。',
+                category: 'tech',
+                source: '工信部',
+                time: '16小时前',
+                image: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=400&h=200&fit=crop',
+                content: '中国建成全球最大5G网络，基站总数超过400万，覆盖所有地级市，5G应用场景不断丰富，赋能千行百业数字化转型。',
+                url: 'https://www.miit.gov.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-18',
+                title: '中国发布新一代人工智能发展规划',
+                summary: '规划提出到2030年人工智能核心产业规模超过1万亿元。',
+                category: 'tech',
+                source: '国务院',
+                time: '17小时前',
+                image: 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=400&h=200&fit=crop',
+                content: '中国发布新一代人工智能发展规划，提出到2030年人工智能核心产业规模超过1万亿元，打造世界级人工智能创新中心。',
+                url: 'http://www.gov.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-19',
+                title: '中国-东盟自贸区3.0版谈判正式启动',
+                summary: '双方将在数字经济、绿色经济、供应链互联互通等领域深化合作。',
+                category: 'world',
+                source: '商务部',
+                time: '18小时前',
+                image: 'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?w=400&h=200&fit=crop',
+                content: '中国-东盟自贸区3.0版谈判正式启动，双方将在数字经济、绿色经济、供应链互联互通等领域深化合作，打造更高水平自贸安排。',
+                url: 'http://www.mofcom.gov.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-20',
+                title: '中国成功试射新型洲际弹道导弹',
+                summary: '此次试射验证了新一代导弹系统的可靠性和精确性。',
+                category: 'world',
+                source: '国防部',
+                time: '19小时前',
+                image: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&h=200&fit=crop',
+                content: '中国成功试射新型洲际弹道导弹，验证了新一代导弹系统的可靠性和精确性，展示了战略威慑能力。',
+                url: 'http://www.mod.gov.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-21',
+                title: '中国建成世界最大清洁能源走廊',
+                summary: '白鹤滩水电站全部机组投产发电，长江流域清洁能源走廊全面建成。',
+                category: 'tech',
+                source: '中国长江三峡集团',
+                time: '20小时前',
+                image: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?w=400&h=200&fit=crop',
+                content: '白鹤滩水电站全部机组投产发电，长江流域清洁能源走廊全面建成，总装机容量超过7000万千瓦，成为世界最大清洁能源走廊。',
+                url: 'https://www.ctg.com.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-22',
+                title: '中国科学家发现新型超导材料',
+                summary: '该材料在室温下表现出超导特性，有望 revolutionize 能源传输。',
+                category: 'science',
+                source: '中国科学院',
+                time: '21小时前',
+                image: 'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?w=400&h=200&fit=crop',
+                content: '中国科学家发现新型超导材料，在室温下表现出超导特性，有望 revolutionize 能源传输和存储，是物理学领域的重大突破。',
+                url: 'http://www.cas.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-23',
+                title: '中国启动"东数西算"工程二期建设',
+                summary: '将建设8个国家级算力枢纽节点，优化数据中心布局。',
+                category: 'tech',
+                source: '国家发改委',
+                time: '22小时前',
+                image: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=400&h=200&fit=crop',
+                content: '中国启动"东数西算"工程二期建设，将建设8个国家级算力枢纽节点，优化数据中心布局，推动数字经济均衡发展。',
+                url: 'https://www.ndrc.gov.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-24',
+                title: '中国成功培育耐盐碱水稻新品种',
+                summary: '该品种可在含盐量0.6%的土壤中正常生长，有望新增耕地1亿亩。',
+                category: 'science',
+                source: '中国农业科学院',
+                time: '23小时前',
+                image: 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=400&h=200&fit=crop',
+                content: '中国成功培育耐盐碱水稻新品种，可在含盐量0.6%的土壤中正常生长，有望新增耕地1亿亩，保障国家粮食安全。',
+                url: 'http://www.caas.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-25',
+                title: '中国发布全球首个6G技术标准白皮书',
+                summary: '白皮书提出6G网络架构和关键技术路线，引领全球6G发展。',
+                category: 'tech',
+                source: '中国信息通信研究院',
+                time: '1天前',
+                image: 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=400&h=200&fit=crop',
+                content: '中国发布全球首个6G技术标准白皮书，提出6G网络架构和关键技术路线，引领全球6G发展，抢占未来通信技术制高点。',
+                url: 'http://www.caict.ac.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-26',
+                title: '中国建成世界最深地下实验室',
+                summary: '锦屏地下实验室二期工程竣工，将开展暗物质探测等前沿研究。',
+                category: 'science',
+                source: '清华大学',
+                time: '1天前',
+                image: 'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=400&h=200&fit=crop',
+                content: '锦屏地下实验室二期工程竣工，垂直岩石覆盖达2400米，成为世界最深地下实验室，将开展暗物质探测等前沿物理研究。',
+                url: 'https://www.tsinghua.edu.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-27',
+                title: '中国-中东欧国家合作机制建立10周年',
+                summary: '10年来双方贸易额增长近2倍，合作成果丰硕。',
+                category: 'world',
+                source: '外交部',
+                time: '1天前',
+                image: 'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?w=400&h=200&fit=crop',
+                content: '中国-中东欧国家合作机制建立10周年，10年来双方贸易额增长近2倍，在基础设施、互联互通、绿色能源等领域合作成果丰硕。',
+                url: 'https://www.fmprc.gov.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-28',
+                title: '中国发布国家碳达峰行动方案',
+                summary: '方案明确2030年前碳达峰目标和实施路径。',
+                category: 'business',
+                source: '国家发改委',
+                time: '1天前',
+                image: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?w=400&h=200&fit=crop',
+                content: '中国发布国家碳达峰行动方案，明确2030年前碳达峰目标和实施路径，推动能源结构优化和产业绿色转型。',
+                url: 'https://www.ndrc.gov.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-29',
+                title: '中国成功研制世界首台E级超级计算机',
+                summary: '该计算机峰值性能超过100亿亿次/秒，将用于气候模拟和药物研发。',
+                category: 'tech',
+                source: '国家超级计算中心',
+                time: '1天前',
+                image: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=400&h=200&fit=crop',
+                content: '中国成功研制世界首台E级超级计算机，峰值性能超过100亿亿次/秒，将用于气候模拟、药物研发、材料设计等前沿领域。',
+                url: 'http://www.nscc.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-30',
+                title: '中国启动"千乡万村驭风行动"',
+                summary: '将在农村地区建设分布式风电项目，助力乡村振兴。',
+                category: 'business',
+                source: '国家能源局',
+                time: '1天前',
+                image: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?w=400&h=200&fit=crop',
+                content: '中国启动"千乡万村驭风行动"，将在农村地区建设分布式风电项目，推动农村能源革命，助力乡村振兴和双碳目标实现。',
+                url: 'http://www.nea.gov.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-sports-1',
+                title: '中国男足世界杯预选赛客场2:1战胜泰国队',
+                summary: '武磊梅开二度，帮助国足取得关键胜利，出线形势大好。',
+                category: 'sports',
+                source: '新浪体育',
+                time: '2小时前',
+                image: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=400&h=200&fit=crop',
+                content: '中国男足在世界杯预选赛亚洲区比赛中客场2:1战胜泰国队，武磊上演梅开二度，帮助球队取得关键胜利，出线形势大好。',
+                url: 'https://sports.sina.com.cn/',
+                region: '国内'
+            },
+            {
+                id: 'cn-sports-2',
+                title: '中国女篮亚洲杯决赛击败日本队夺冠',
+                summary: '时隔12年重夺亚洲杯冠军，韩旭获得MVP。',
+                category: 'sports',
+                source: '腾讯体育',
+                time: '5小时前',
+                image: 'https://images.unsplash.com/photo-1546519638-68e109498ffc?w=400&h=200&fit=crop',
+                content: '中国女篮在亚洲杯决赛中击败卫冕冠军日本队，时隔12年重夺亚洲杯冠军。韩旭表现出色，获得赛事MVP。',
+                url: 'https://sports.qq.com/',
+                region: '国内'
+            },
+            {
+                id: 'cn-sports-3',
+                title: '郑钦文温网女单四强创历史',
+                summary: '成为首位闯入温网四强的中国女选手。',
+                category: 'sports',
+                source: '网易体育',
+                time: '8小时前',
+                image: 'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?w=400&h=200&fit=crop',
+                content: '郑钦文在温网女单比赛中表现出色，成功闯入四强，成为首位达成这一成就的中国女选手，创造历史。',
+                url: 'https://sports.163.com/',
+                region: '国内'
+            },
+            {
+                id: 'cn-ent-1',
+                title: '国产科幻电影《流浪地球3》定档春节',
+                summary: '郭帆导演回归，吴京、刘德华领衔主演，制作全面升级。',
+                category: 'entertainment',
+                source: '猫眼电影',
+                time: '3小时前',
+                image: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=400&h=200&fit=crop',
+                content: '国产科幻电影《流浪地球3》正式宣布定档春节档，郭帆导演回归执导，吴京、刘德华领衔主演，制作全面升级，备受期待。',
+                url: 'https://www.maoyan.com/',
+                region: '国内'
+            },
+            {
+                id: 'cn-ent-2',
+                title: '周杰伦新专辑《最伟大的作品2》发布',
+                summary: '时隔三年再出新专辑，12首全新创作歌曲。',
+                category: 'entertainment',
+                source: 'QQ音乐',
+                time: '6小时前',
+                image: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&h=200&fit=crop',
+                content: '周杰伦全新专辑《最伟大的作品2》正式发布，时隔三年再出新专辑，包含12首全新创作歌曲，融合多种音乐风格。',
+                url: 'https://y.qq.com/',
+                region: '国内'
+            },
+            {
+                id: 'cn-ent-3',
+                title: '电视剧《三体2：黑暗森林》开机',
+                summary: '原班人马回归，张鲁一、于和伟领衔主演。',
+                category: 'entertainment',
+                source: '豆瓣',
+                time: '10小时前',
+                image: 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=400&h=200&fit=crop',
+                content: '电视剧《三体2：黑暗森林》正式开机，原班制作团队回归，张鲁一、于和伟领衔主演，预计2027年播出。',
+                url: 'https://movie.douban.com/',
+                region: '国内'
+            }
+        ];
+
+        // 加载新闻
+        async function loadNews() {
+            const container = document.getElementById('news-container');
+            container.innerHTML = '<div class="loading">正在加载新闻...</div>';
+
+            try {
+                let allArticles = [];
+                
+                // 尝试获取国际新闻 - 使用 CORS 代理
+                try {
+                    console.log('正在调用 NewsAPI...');
+                    
+                    // 尝试多个 CORS 代理
+                    const proxyUrls = [
+                        `https://api.allorigins.win/raw?url=${encodeURIComponent(`${NEWS_SOURCES.baseUrl}/top-headlines?country=us&apiKey=${NEWS_SOURCES.apiKey}`)}`,
+                        `https://corsproxy.io/?${encodeURIComponent(`${NEWS_SOURCES.baseUrl}/top-headlines?country=us&apiKey=${NEWS_SOURCES.apiKey}`)}`,
+                        `${NEWS_SOURCES.baseUrl}/top-headlines?country=us&apiKey=${NEWS_SOURCES.apiKey}`
+                    ];
+                    
+                    let data = null;
+                    for (const proxyUrl of proxyUrls) {
+                        try {
+                            console.log('尝试:', proxyUrl.substring(0, 80) + '...');
+                            const response = await fetch(proxyUrl, { timeout: 10000 });
+                            if (response.ok) {
+                                data = await response.json();
+                                console.log('成功通过代理获取数据');
+                                break;
+                            }
+                        } catch (e) {
+                            console.warn('代理失败:', e.message);
+                            continue;
+                        }
+                    }
+                    
+                    if (data && data.status === 'ok' && data.articles) {
+                        allArticles = data.articles.map((article, index) => ({
+                            id: `intl-${index}`,
+                            title: article.title,
+                            summary: article.description || 'No summary',
+                            category: mapCategory(article.source?.category),
+                            source: article.source?.name || 'Unknown Source',
+                            time: formatTime(article.publishedAt),
+                            image: article.urlToImage || `https://picsum.photos/400/200?random=intl${index}`,
+                            content: article.content || article.description || 'No detailed content',
+                            url: article.url,
+                            region: '国际'
+                        }));
+                        console.log(`成功加载 ${allArticles.length} 条国际新闻`);
+                    } else {
+                        console.warn('API 返回数据无效:', data);
+                    }
+                } catch (apiError) {
+                    console.warn('NewsAPI 调用失败:', apiError);
+                }
+                
+                // 如果 API 没有获取到数据，使用备用国际新闻
+                if (allArticles.length === 0) {
+                    console.log('使用备用国际新闻数据');
+                    allArticles = [
+                        {
+                            id: 'intl-0',
+                            title: 'Global Markets Rally on Economic Optimism',
+                            summary: 'Stock markets around the world surge as investors welcome positive economic data.',
+                            category: 'business',
+                            source: 'Reuters',
+                            time: '10分钟前',
+                            image: 'https://picsum.photos/400/200?random=intl0',
+                            content: 'Global stock markets experienced a significant rally today as investors reacted positively to the latest economic indicators...',
+                            url: 'https://www.reuters.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-1',
+                            title: 'Tech Giants Report Strong Quarterly Earnings',
+                            summary: 'Major technology companies exceed analyst expectations with latest financial results.',
+                            category: 'tech',
+                            source: 'TechCrunch',
+                            time: '20分钟前',
+                            image: 'https://picsum.photos/400/200?random=intl1',
+                            content: 'Leading technology companies including Apple, Google, and Microsoft reported quarterly earnings that significantly exceeded Wall Street expectations...',
+                            url: 'https://techcrunch.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-2',
+                            title: 'New Climate Agreement Reached at Summit',
+                            summary: 'World leaders agree on ambitious new targets to combat climate change.',
+                            category: 'world',
+                            source: 'BBC News',
+                            time: '30分钟前',
+                            image: 'https://picsum.photos/400/200?random=intl2',
+                            content: 'World leaders have reached a landmark climate agreement at the global summit, committing to more aggressive carbon reduction targets...',
+                            url: 'https://www.bbc.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-3',
+                            title: 'Breakthrough in Nuclear Fusion Energy',
+                            summary: 'Scientists achieve net energy gain in fusion reaction for the first time.',
+                            category: 'science',
+                            source: 'Nature',
+                            time: '1小时前',
+                            image: 'https://picsum.photos/400/200?random=intl3',
+                            content: 'In a historic breakthrough, scientists have successfully achieved a net energy gain in a nuclear fusion reaction, marking a major milestone...',
+                            url: 'https://www.nature.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-4',
+                            title: 'US-China Trade Talks Resume in Geneva',
+                            summary: 'Delegations from both countries meet to discuss trade imbalances and tariffs.',
+                            category: 'world',
+                            source: 'Financial Times',
+                            time: '1小时前',
+                            image: 'https://picsum.photos/400/200?random=intl4',
+                            content: 'Trade delegations from the United States and China have resumed high-level talks in Geneva, focusing on resolving ongoing trade disputes...',
+                            url: 'https://www.ft.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-5',
+                            title: 'EU Passes Comprehensive AI Regulation Act',
+                            summary: 'New legislation establishes framework for artificial intelligence governance.',
+                            category: 'tech',
+                            source: 'Politico',
+                            time: '2小时前',
+                            image: 'https://picsum.photos/400/200?random=intl5',
+                            content: 'The European Parliament has passed the comprehensive AI Regulation Act, establishing the world\'s first comprehensive legal framework for artificial intelligence...',
+                            url: 'https://www.politico.eu/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-6',
+                            title: 'Russia-Ukraine Peace Talks Stall',
+                            summary: 'Diplomatic efforts face new obstacles as both sides disagree on key terms.',
+                            category: 'world',
+                            source: 'Al Jazeera',
+                            time: '2小时前',
+                            image: 'https://picsum.photos/400/200?random=intl6',
+                            content: 'Peace talks between Russia and Ukraine have stalled as both sides remain far apart on key issues including territorial integrity and security guarantees...',
+                            url: 'https://www.aljazeera.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-7',
+                            title: 'Cryptocurrency Market Sees Major Correction',
+                            summary: 'Bitcoin and Ethereum prices drop sharply amid regulatory concerns.',
+                            category: 'business',
+                            source: 'CoinDesk',
+                            time: '3小时前',
+                            image: 'https://picsum.photos/400/200?random=intl7',
+                            content: 'The cryptocurrency market experienced a major correction today, with Bitcoin falling below $60,000 and Ethereum dropping over 15%...',
+                            url: 'https://www.coindesk.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-8',
+                            title: 'NASA Announces New Mars Mission',
+                            summary: 'Ambitious plan aims to establish permanent human presence on Mars by 2040.',
+                            category: 'science',
+                            source: 'NASA',
+                            time: '3小时前',
+                            image: 'https://picsum.photos/400/200?random=intl8',
+                            content: 'NASA has announced an ambitious new Mars mission plan that aims to establish a permanent human presence on the Red Planet by 2040...',
+                            url: 'https://www.nasa.gov/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-9',
+                            title: 'Global Chip Shortage Shows Signs of Easing',
+                            summary: 'Semiconductor supply chains gradually recovering from pandemic disruptions.',
+                            category: 'tech',
+                            source: 'Bloomberg',
+                            time: '4小时前',
+                            image: 'https://picsum.photos/400/200?random=intl9',
+                            content: 'The global semiconductor shortage that has plagued industries for two years is finally showing signs of easing as supply chains recover...',
+                            url: 'https://www.bloomberg.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-10',
+                            title: 'OPEC+ Agrees to Gradual Oil Output Increase',
+                            summary: 'Cartel decides to raise production by 400,000 barrels per day starting next month.',
+                            category: 'business',
+                            source: 'CNBC',
+                            time: '4小时前',
+                            image: 'https://picsum.photos/400/200?random=intl10',
+                            content: 'OPEC and its allies have agreed to gradually increase oil production by 400,000 barrels per day starting next month, responding to rising global demand...',
+                            url: 'https://www.cnbc.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-11',
+                            title: 'UN Report Warns of Accelerating Biodiversity Loss',
+                            summary: 'One million species face extinction without immediate conservation action.',
+                            category: 'science',
+                            source: 'UN News',
+                            time: '5小时前',
+                            image: 'https://picsum.photos/400/200?random=intl11',
+                            content: 'A new United Nations report warns that biodiversity loss is accelerating, with up to one million species facing extinction without immediate action...',
+                            url: 'https://news.un.org/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-12',
+                            title: 'Israel-Gaza Ceasefire Holds for Third Day',
+                            summary: 'Humanitarian aid begins flowing into Gaza as truce continues.',
+                            category: 'world',
+                            source: 'Associated Press',
+                            time: '5小时前',
+                            image: 'https://picsum.photos/400/200?random=intl12',
+                            content: 'The ceasefire between Israel and Gaza has held for a third consecutive day, allowing humanitarian aid to begin flowing into the besieged territory...',
+                            url: 'https://apnews.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-13',
+                            title: 'Amazon Rainforest Deforestation Hits Record Low',
+                            summary: 'Brazilian government credits increased enforcement for dramatic reduction.',
+                            category: 'science',
+                            source: 'The Guardian',
+                            time: '6小时前',
+                            image: 'https://picsum.photos/400/200?random=intl13',
+                            content: 'Deforestation in the Amazon rainforest has dropped to its lowest level in five years, with the Brazilian government crediting increased enforcement...',
+                            url: 'https://www.theguardian.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-14',
+                            title: 'Central Banks Coordinate Digital Currency Development',
+                            summary: 'Major economies collaborate on cross-border CBDC framework.',
+                            category: 'business',
+                            source: 'Wall Street Journal',
+                            time: '6小时前',
+                            image: 'https://picsum.photos/400/200?random=intl14',
+                            content: 'Central banks from major economies are coordinating efforts to develop a framework for cross-border central bank digital currencies...',
+                            url: 'https://www.wsj.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-15',
+                            title: 'New COVID-19 Variant Detected in Southeast Asia',
+                            summary: 'Health authorities monitoring spread of mutated strain with increased transmissibility.',
+                            category: 'science',
+                            source: 'WHO',
+                            time: '7小时前',
+                            image: 'https://picsum.photos/400/200?random=intl15',
+                            content: 'A new COVID-19 variant has been detected in Southeast Asia, prompting health authorities to increase surveillance due to its increased transmissibility...',
+                            url: 'https://www.who.int/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-16',
+                            title: 'India Surpasses China as World\'s Most Populous Nation',
+                            summary: 'UN demographic data confirms historic population shift.',
+                            category: 'world',
+                            source: 'The Economist',
+                            time: '7小时前',
+                            image: 'https://picsum.photos/400/200?random=intl16',
+                            content: 'According to the latest UN demographic data, India has officially surpassed China as the world\'s most populous nation, marking a historic demographic shift...',
+                            url: 'https://www.economist.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-17',
+                            title: 'Quantum Internet Prototype Demonstrated',
+                            summary: 'Researchers successfully transmit quantum-encrypted data over 1000km.',
+                            category: 'tech',
+                            source: 'MIT Technology Review',
+                            time: '8小时前',
+                            image: 'https://picsum.photos/400/200?random=intl17',
+                            content: 'Researchers have successfully demonstrated a quantum internet prototype, transmitting quantum-encrypted data over a distance of 1000 kilometers...',
+                            url: 'https://www.technologyreview.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-18',
+                            title: 'G7 Summit Focuses on Economic Security',
+                            summary: 'Leaders discuss supply chain resilience and energy independence.',
+                            category: 'world',
+                            source: 'Nikkei Asia',
+                            time: '8小时前',
+                            image: 'https://picsum.photos/400/200?random=intl18',
+                            content: 'The G7 summit has opened with a focus on economic security, as leaders discuss strategies to strengthen supply chain resilience and achieve energy independence...',
+                            url: 'https://asia.nikkei.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-19',
+                            title: 'Autonomous Vehicle Regulations Finalized in EU',
+                            summary: 'New rules pave way for commercial deployment of self-driving cars.',
+                            category: 'tech',
+                            source: 'Automotive News',
+                            time: '9小时前',
+                            image: 'https://picsum.photos/400/200?random=intl19',
+                            content: 'The European Union has finalized comprehensive regulations for autonomous vehicles, paving the way for the commercial deployment of self-driving cars...',
+                            url: 'https://www.autonews.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-20',
+                            title: 'Global Inflation Rates Show Signs of Stabilization',
+                            summary: 'Major economies report cooling price pressures after two years of hikes.',
+                            category: 'business',
+                            source: 'Financial Times',
+                            time: '9小时前',
+                            image: 'https://picsum.photos/400/200?random=intl20',
+                            content: 'Inflation rates across major economies are showing signs of stabilization, with central banks considering pausing interest rate hikes after two years of increases...',
+                            url: 'https://www.ft.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-21',
+                            title: 'Arctic Ice Melt Accelerates Beyond Predictions',
+                            summary: 'Climate scientists warn of faster-than-expected polar ice loss.',
+                            category: 'science',
+                            source: 'National Geographic',
+                            time: '10小时前',
+                            image: 'https://picsum.photos/400/200?random=intl21',
+                            content: 'Arctic ice is melting at a rate faster than climate scientists predicted, with potential catastrophic consequences for global sea levels...',
+                            url: 'https://www.nationalgeographic.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-22',
+                            title: 'SpaceX Starship Successfully Docks with ISS',
+                            summary: 'Historic mission marks first commercial heavy-lift vehicle to service station.',
+                            category: 'science',
+                            source: 'SpaceNews',
+                            time: '10小时前',
+                            image: 'https://picsum.photos/400/200?random=intl22',
+                            content: 'SpaceX\'s Starship has successfully docked with the International Space Station, marking the first time a commercial heavy-lift vehicle has serviced the station...',
+                            url: 'https://spacenews.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-23',
+                            title: 'NATO Expands Cyber Defense Capabilities',
+                            summary: 'Alliance establishes new center to combat state-sponsored cyber attacks.',
+                            category: 'world',
+                            source: 'Defense News',
+                            time: '11小时前',
+                            image: 'https://picsum.photos/400/200?random=intl23',
+                            content: 'NATO has established a new cyber defense center to enhance the alliance\'s capabilities in combating state-sponsored cyber attacks...',
+                            url: 'https://www.defensenews.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-24',
+                            title: 'Gene Therapy Shows Promise for Alzheimer\'s Treatment',
+                            summary: 'Clinical trial results indicate potential breakthrough in neurodegenerative disease.',
+                            category: 'science',
+                            source: 'The Lancet',
+                            time: '11小时前',
+                            image: 'https://picsum.photos/400/200?random=intl24',
+                            content: 'A new gene therapy has shown promising results in clinical trials for Alzheimer\'s disease treatment, potentially offering hope for millions of patients...',
+                            url: 'https://www.thelancet.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-25',
+                            title: 'Renewable Energy Investment Surpasses Fossil Fuels',
+                            summary: 'Global clean energy funding reaches record $1.8 trillion in 2026.',
+                            category: 'business',
+                            source: 'IEA',
+                            time: '12小时前',
+                            image: 'https://picsum.photos/400/200?random=intl25',
+                            content: 'Global investment in renewable energy has surpassed fossil fuels for the first time, reaching a record $1.8 trillion in 2026...',
+                            url: 'https://www.iea.org/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-26',
+                            title: 'North Korea Conducts New Missile Test',
+                            summary: 'Regional tensions rise as Pyongyang launches suspected ICBM.',
+                            category: 'world',
+                            source: 'Yonhap News',
+                            time: '12小时前',
+                            image: 'https://picsum.photos/400/200?random=intl26',
+                            content: 'North Korea has conducted a new missile test, launching what appears to be an intercontinental ballistic missile, raising regional tensions...',
+                            url: 'https://en.yna.co.kr/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-27',
+                            title: '6G Network Standards Development Accelerates',
+                            summary: 'International consortium releases first specifications for next-generation wireless.',
+                            category: 'tech',
+                            source: 'IEEE Spectrum',
+                            time: '13小时前',
+                            image: 'https://picsum.photos/400/200?random=intl27',
+                            content: 'An international consortium has released the first specifications for 6G networks, accelerating development of the next-generation wireless technology...',
+                            url: 'https://spectrum.ieee.org/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-28',
+                            title: 'Global Food Security Initiative Launched',
+                            summary: 'UN-led program aims to eliminate hunger by 2035 through technology and policy.',
+                            category: 'world',
+                            source: 'FAO',
+                            time: '13小时前',
+                            image: 'https://picsum.photos/400/200?random=intl28',
+                            content: 'The United Nations has launched a global food security initiative aiming to eliminate hunger by 2035 through technology and policy reforms...',
+                            url: 'https://www.fao.org/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-29',
+                            title: 'Commercial Fusion Power Plant Design Approved',
+                            summary: 'Regulatory green light given for first grid-connected fusion facility.',
+                            category: 'science',
+                            source: 'Physics Today',
+                            time: '14小时前',
+                            image: 'https://picsum.photos/400/200?random=intl29',
+                            content: 'Regulators have approved the design for the world\'s first commercial fusion power plant, marking a major step toward clean, unlimited energy...',
+                            url: 'https://physicstoday.scitation.org/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-30',
+                            title: 'International Space Station Extended to 2035',
+                            summary: 'Partner agencies agree to continue operations despite aging infrastructure.',
+                            category: 'science',
+                            source: 'SpacePolicyOnline',
+                            time: '14小时前',
+                            image: 'https://picsum.photos/400/200?random=intl30',
+                            content: 'International partners have agreed to extend ISS operations to 2035, despite challenges posed by the station\'s aging infrastructure...',
+                            url: 'https://spacepolicyonline.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-sports-1',
+                            title: 'FIFA World Cup 2026: Brazil Defeats Germany in Final',
+                            summary: 'Brazil wins record sixth World Cup title with 3-1 victory over Germany.',
+                            category: 'sports',
+                            source: 'ESPN',
+                            time: '1小时前',
+                            image: 'https://picsum.photos/400/200?random=intlsports1',
+                            content: 'Brazil has won a record sixth FIFA World Cup title, defeating Germany 3-1 in a thrilling final match. The victory marks Brazil\'s first World Cup win in 24 years.',
+                            url: 'https://www.espn.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-sports-2',
+                            title: 'NBA Finals: Celtics Sweep Lakers for Championship',
+                            summary: 'Boston wins 18th NBA title with dominant playoff performance.',
+                            category: 'sports',
+                            source: 'NBA.com',
+                            time: '3小时前',
+                            image: 'https://picsum.photos/400/200?random=intlsports2',
+                            content: 'The Boston Celtics have won their 18th NBA championship, sweeping the Los Angeles Lakers in the Finals. Jayson Tatum was named Finals MVP.',
+                            url: 'https://www.nba.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-sports-3',
+                            title: 'Tennis: Djokovic Wins Record 25th Grand Slam',
+                            summary: 'Serbian legend breaks all-time major title record at Wimbledon.',
+                            category: 'sports',
+                            source: 'ATP Tour',
+                            time: '5小时前',
+                            image: 'https://picsum.photos/400/200?random=intlsports3',
+                            content: 'Novak Djokovic has won a record-breaking 25th Grand Slam title at Wimbledon, cementing his status as the greatest tennis player of all time.',
+                            url: 'https://www.atptour.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-ent-1',
+                            title: 'Marvel Announces New Avengers Movie for 2027',
+                            summary: 'Phase 6 of MCU will conclude with epic crossover event.',
+                            category: 'entertainment',
+                            source: 'Variety',
+                            time: '2小时前',
+                            image: 'https://picsum.photos/400/200?random=intlent1',
+                            content: 'Marvel Studios has announced a new Avengers movie scheduled for 2027, which will conclude Phase 6 of the Marvel Cinematic Universe with an epic crossover event.',
+                            url: 'https://variety.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-ent-2',
+                            title: 'Taylor Swift Breaks Concert Attendance Record',
+                            summary: 'Eras Tour finale draws 100,000 fans in Los Angeles.',
+                            category: 'entertainment',
+                            source: 'Billboard',
+                            time: '4小时前',
+                            image: 'https://picsum.photos/400/200?random=intlent2',
+                            content: 'Taylor Swift has broken the all-time concert attendance record, with her Eras Tour finale drawing over 100,000 fans to SoFi Stadium in Los Angeles.',
+                            url: 'https://www.billboard.com/',
+                            region: '国际'
+                        },
+                        {
+                            id: 'intl-ent-3',
+                            title: 'Netflix Orders Sequel to Stranger Things',
+                            summary: 'Popular sci-fi series will return for fifth and final season.',
+                            category: 'entertainment',
+                            source: 'Hollywood Reporter',
+                            time: '6小时前',
+                            image: 'https://picsum.photos/400/200?random=intlent3',
+                            content: 'Netflix has confirmed that Stranger Things will return for its fifth and final season, with production set to begin later this year.',
+                            url: 'https://www.hollywoodreporter.com/',
+                            region: '国际'
+                        }
+                    ];
+                }
+                
+                // 添加国内新闻
+                allArticles = allArticles.concat(CN_NEWS);
+                
+                newsData = allArticles;
+                
+                // 显示调试信息
+                const intlCount = newsData.filter(n => n.region === '国际').length;
+                const cnCount = newsData.filter(n => n.region === '国内').length;
+                console.log(`总新闻数: ${newsData.length}, 国际: ${intlCount}, 国内: ${cnCount}`);
+                document.getElementById('debug-info').innerHTML = `
+                    <div class="debug-info">
+                        总新闻数: ${newsData.length} | 
+                        国际: ${intlCount} | 
+                        国内: ${cnCount}
+                    </div>
+                `;
+                
+                updateLastUpdateTime();
+                filterNews(currentCategory);
+                updateTicker();
+            } catch (error) {
+                console.error('加载失败:', error);
+                container.innerHTML = `
+                    <div class="error">
+                        <h3>加载失败</h3>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // 过滤新闻
+        function filterNews(category) {
+            currentCategory = category;
+            const container = document.getElementById('news-container');
+            
+            console.log('过滤分类:', category, '新闻总数:', newsData.length);
+            
+            let filtered;
+            if (category === 'all') {
+                filtered = newsData;
+            } else if (category === 'important') {
+                // 首页：只显示重要分类（科技、政策、国际局势、科学），过滤掉文娱类
+                const importantCategories = ['tech', 'world', 'business', 'science'];
+                filtered = newsData.filter(news => importantCategories.includes(news.category));
+                // 限制显示30条
+                filtered = filtered.slice(0, 30);
+            } else if (category === 'cn-news') {
+                filtered = newsData.filter(news => news.region === '国内');
+            } else if (category === 'world') {
+                filtered = newsData.filter(news => news.region === '国际');
+            } else {
+                filtered = newsData.filter(news => news.category === category);
+            }
+            
+            console.log('过滤结果:', filtered.length);
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="loading">该分类暂无新闻</div>';
+                return;
+            }
+
+            container.innerHTML = filtered.map(news => `
+                <div class="news-card" onclick="openModal('${news.id}')">
+                    <img src="${news.image}" alt="${news.title}" class="news-image" onerror="this.src='https://via.placeholder.com/400x200/667eea/ffffff?text=No+Image'">
+                    <div class="news-content">
+                        <span class="news-category category-${news.category}">${getCategoryName(news.category)}</span>
+                        <h3 class="news-title">${news.title}</h3>
+                        <p class="news-summary">${news.summary}</p>
+                        <div class="news-meta">
+                            <div class="news-source">
+                                <div class="source-icon"></div>
+                                <span>${news.source}</span>
+                                <span style="margin-left:8px;padding:2px 8px;background:rgba(255,255,255,0.1);color:#aaa;border:1px solid #555;border-radius:4px;font-size:10px;font-family:'JetBrains Mono',monospace;">${news.region}</span>
+                            </div>
+                            <span>${news.time}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 获取分类名称
+        function getCategoryName(category) {
+            const names = {
+                'world': '国际',
+                'tech': '科技',
+                'business': '财经',
+                'sports': '体育',
+                'entertainment': '娱乐',
+                'science': '科学'
+            };
+            return names[category] || '其他';
+        }
+
+        // 映射API分类到本地分类
+        function mapCategory(apiCategory) {
+            const mapping = {
+                'general': 'world',
+                'technology': 'tech',
+                'business': 'business',
+                'sports': 'sports',
+                'entertainment': 'entertainment',
+                'science': 'science',
+                'health': 'science'
+            };
+            return mapping[apiCategory] || 'world';
+        }
+
+        // 格式化时间
+        function formatTime(publishedAt) {
+            const date = new Date(publishedAt);
+            const now = new Date();
+            const diff = now - date;
+            
+            const minutes = Math.floor(diff / 60000);
+            const hours = Math.floor(diff / 3600000);
+            const days = Math.floor(diff / 86400000);
+            
+            if (minutes < 60) return `${minutes}分钟前`;
+            if (hours < 24) return `${hours}小时前`;
+            if (days < 7) return `${days}天前`;
+            return date.toLocaleDateString('zh-CN');
+        }
+
+        // 更新最后更新时间
+        function updateLastUpdateTime() {
+            const now = new Date();
+            document.getElementById('last-update').textContent = 
+                `最后更新: ${now.toLocaleString('zh-CN')}`;
+        }
+
+        // 更新滚动字幕 - 只显示重要新闻（过滤掉文娱类）
+        function updateTicker() {
+            const importantCategories = ['world', 'business', 'tech', 'science'];
+            const importantNews = newsData.filter(n => 
+                importantCategories.includes(n.category) || n.region === '国内'
+            );
+            const headlines = importantNews.map(n => `[${n.region}] ${n.title}`).join('  •  ');
+            document.getElementById('ticker-text').textContent = headlines || '暂无重要新闻';
+        }
+
+        // 打开详情弹窗
+        function openModal(newsId) {
+            const news = newsData.find(n => n.id === newsId);
+            if (!news) return;
+
+            document.getElementById('modal-title').textContent = news.title;
+            document.getElementById('modal-body').innerHTML = `
+                <img src="${news.image}" style="width:100%; border-radius:10px; margin-bottom:20px;" onerror="this.style.display='none'">
+                <p><strong>来源:</strong> ${news.source}</p>
+                <p><strong>时间:</strong> ${news.time}</p>
+                <p><strong>分类:</strong> ${getCategoryName(news.category)}</p>
+                <p><strong>地区:</strong> ${news.region}</p>
+                <hr style="margin:20px 0;">
+                <p>${news.content || news.summary}</p>
+                <p style="margin-top:20px;">
+                    <a href="${news.url}" target="_blank" style="display:inline-block;padding:10px 20px;background:#667eea;color:white;text-decoration:none;border-radius:5px;">
+                        阅读原文 →
+                    </a>
+                </p>
+            `;
+            document.getElementById('modal').style.display = 'flex';
+        }
+
+        // 关闭弹窗
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        // 点击弹窗外部关闭
+        document.getElementById('modal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        // 分类按钮事件
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                filterNews(this.dataset.category);
+            });
+        });
+
+        // 初始化加载
+        loadNews();
+
+        // 自动刷新（每5分钟）
+        setInterval(loadNews, 300000);
+    </script>
+</body>
+</html>
